@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${pageTitle + ' · Oracle AI Vector Search RAG Lab'}">Oracle
+	AI Vector Search RAG Lab</title>
+<link rel="stylesheet" th:href="@{/css/redwood-rag.css(v=7)}"
+	href="/css/redwood-rag.css?v=7">
+<script defer th:src="@{/js/rag-ui.js(v=7)}" src="/js/rag-ui.js?v=7"></script>
+</head>
+<body th:attr="data-page=${activePage}">
+	<div class="app-shell">
+		<aside class="rail" aria-label="Scenario navigation">
+			<div class="rail-mark">AI</div>
+			<p class="rail-kicker">Oracle AI Database 26ai</p>
+			<h1>RAG Retrieval Lab</h1>
+			<p class="rail-summary">Use each guided page to run one part of
+				the Spring AI and Oracle AI Vector Search workflow.</p>
+
+			<nav class="rail-nav" aria-label="Workflow pages">
+				<a th:each="page : ${pages}" th:href="@{/ui/{id}(id=${page.id()})}"
+					th:classappend="${activePage == page.id()} ? ' active'"
+					th:text="${page.step() + ' · ' + page.title()}">Step 1 ·
+					Bootstrap and status</a>
+			</nav>
+		</aside>
+
+		<main class="main-area">
+			<header class="page-header">
+				<div class="page-title-group">
+					<p class="eyebrow"
+						th:text="${pageStep + ' · Spring AI 2.1.0 · Spring Boot 4.2.0'}">Step
+						1 · Spring AI 2.1.0</p>
+					<h2 th:text="${pageTitle}">Bootstrap and status</h2>
+					<p class="page-copy" th:text="${pageLead}">Create or reset the
+						scenario tables and inspect database readiness.</p>
+				</div>
+
+				<div class="header-control-zone"
+					aria-label="Global and workflow actions">
+					<div class="header-actions">
+						<button class="button secondary" type="button"
+							data-action="refresh-status" data-operation>Refresh
+							status</button>
+						<button class="button primary" type="button"
+							data-action="bootstrap-recreate" data-operation>Reset
+							and ingest PDF</button>
+					</div>
+				</div>
+				<nav class="workflow-tabs" aria-label="Workflow shortcuts">
+					<form th:each="page : ${pages}"
+						th:action="@{/ui/{id}(id=${page.id()})}" method="get">
+						<button class="button workflow-tab-button" type="submit"
+							th:classappend="${activePage == page.id()} ? ' primary active' : ' secondary'"
+							th:attr="aria-current=${activePage == page.id()} ? 'page' : null"
+							th:text="${page.title()}">Search metrics</button>
+					</form>
+				</nav>
+			</header>
+
+			<section class="workspace" aria-label="RAG workflow workspace">
+				<div class="strip" aria-hidden="true"></div>
+
+				<section class="metric-band" aria-label="Scenario metrics">
+					<div class="metric">
+						<span class="metric-label">Scenarios</span> <strong
+							id="metric-scenarios" th:text="${#lists.size(definitions)}">7</strong>
+						<span>OracleVectorStore configurations</span>
+					</div>
+					<div class="metric">
+						<span class="metric-label">Tables Ready</span> <strong
+							id="metric-tables">-</strong> <span>Oracle objects</span>
+					</div>
+					<div class="metric">
+						<span class="metric-label">Indexes Ready</span> <strong
+							id="metric-indexes">-</strong> <span>physical IVF/HNSW
+							indexes</span>
+					</div>
+					<div class="metric">
+						<span class="metric-label">Documents</span> <strong
+							id="metric-documents">-</strong> <span>seeded rows</span>
+					</div>
+				</section>
+
+				<section class="status-line" role="status" aria-live="polite">
+					<span id="status-message">Ready. Choose a workflow page or
+						refresh the current database status.</span>
+				</section>
+				<section id="database-warning" class="database-warning" role="alert"
+					aria-live="polite" hidden></section>
+
+				<section class="page-layout" th:if="${activePage == 'bootstrap'}">
+					<div class="task-column">
+						<div class="section-heading">
+							<p class="eyebrow">Primary action</p>
+							<h3>Bootstrap scenario data</h3>
+						</div>
+						<p>Every startup recreates seven OracleVectorStore tables,
+							ingests the classpath PDF with metadata, and creates available
+							indexes. Run this action again when needed.</p>
+						<form class="form-grid" id="bootstrap-form">
+							<label class="check-row"> <input type="checkbox"
+								id="bootstrap-recreate" checked> <span>Drop and recreate
+									all seven scenario tables before ingestion</span>
+							</label>
+							<button class="button primary" type="submit" data-operation>Run
+								bootstrap</button>
+						</form>
+						<p class="note">Startup rebuilds the scenarios on every launch.
+							Clear the checkbox only to add missing chunks or retry
+							missing indexes without dropping the tables.</p>
+					</div>
+
+					<div class="detail-pane">
+						<div class="section-heading">
+							<p class="eyebrow">What happens</p>
+							<h3>Bootstrap sequence</h3>
+						</div>
+						<ol class="step-list">
+							<li>Drop existing scenario tables when reset is selected, then
+								initialize schemas through OracleVectorStore.</li>
+							<li>Read the bundled Java developer PDF from the classpath.</li>
+							<li>Split pages into chunks and preserve source/page
+								metadata.</li>
+							<li>Call OracleVectorStore.add for each of the seven
+								runnable scenarios.</li>
+							<li>Create IVF indexes and attempt HNSW indexes when Vector
+								Pool memory is available.</li>
+						</ol>
+					</div>
+
+					<div class="result-dock wide">
+						<div class="section-heading compact">
+							<div>
+								<p class="eyebrow">Results</p>
+								<h3>Scenario status</h3>
+							</div>
+							<button class="button quiet" type="button"
+								data-action="refresh-status" data-operation>Refresh</button>
+						</div>
+						<div class="table-scroll">
+							<table>
+								<thead>
+									<tr>
+										<th>Scenario</th>
+										<th>Metric</th>
+										<th>Index</th>
+										<th>Table</th>
+										<th>Index ready</th>
+										<th>Rows</th>
+									</tr>
+								</thead>
+								<tbody id="status-body">
+									<tr>
+										<td colspan="6">Status has not been loaded yet.</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+						<details class="json-region">
+							<summary>Raw response</summary>
+							<pre id="raw-output">{}</pre>
+						</details>
+					</div>
+				</section>
+
+				<section class="page-layout" th:if="${activePage == 'search'}">
+					<div class="task-column">
+						<div class="section-heading">
+							<p class="eyebrow">Text embeddings</p>
+							<h3>OracleVectorStore semantic search</h3>
+						</div>
+						<form class="form-grid" id="text-search-form">
+							<label> Scenario <select id="text-scenario"
+								name="scenario">
+									<option th:each="definition : ${definitions}"
+										th:value="${definition.id()}"
+										th:text="${definition.id() + ' · ' + definition.metric()}">hnsw-cosine
+										· COSINE</option>
+							</select>
+							</label> <label> Query <textarea id="text-query" rows="4">How does Oracle AI Database 26ai support JDBC vector data type usage in Java applications?</textarea>
+							</label>
+							<div class="field-row">
+								<label> Top K <input id="text-top-k" type="number"
+									min="1" max="100" value="3">
+								</label> <label> Category <input id="text-category" type="text"
+									value="oracle-db-26ai-java">
+								</label>
+							</div>
+
+							<label>Similarity threshold (0 = all; COSINE/DOT only
+								above 0) <input id="text-threshold" type="number" min="0"
+								max="1" step="0.05" value="0">
+							</label> <label>Spring AI metadata filter (optional) <input
+								id="text-filter" type="text" placeholder="chunk &gt;= 0">
+							</label> <label class="check-row"><input id="text-exact"
+								type="checkbox"><span>Exact search on this same
+									store</span></label>
+							<button class="button primary" type="submit" data-operation>Run
+								text search</button>
+						</form>
+					</div>
+
+					<div class="detail-pane">
+						<div class="section-heading">
+							<p class="eyebrow">Spring AI API</p>
+							<h3>Compare the same retrieval contract</h3>
+						</div>
+						<p>Every runnable scenario calls
+							OracleVectorStore.similaritySearch with a SearchRequest. The
+							category field uses the programmatic filter builder; the optional
+							filter uses Spring AI's expression language.</p>
+						<p>COSINE compares direction; DOT reflects the inner product.
+							EUCLIDEAN measures straight-line distance, EUCLIDEAN_SQUARED
+							preserves that ranking without the square root, and MANHATTAN
+							sums coordinate differences.</p>
+						<p>Exact search uses the same table and requests Oracle's
+							FETCH EXACT path through OracleVectorStore.
+							Approximate search requests the scenario's target accuracy. A
+							missing physical HNSW index means the database cannot use HNSW
+							acceleration.</p>
+						<p>Thresholds above zero require normalized COSINE or DOT
+							vectors. Distances and scores from different metrics are not
+							directly comparable.</p>
+						<button class="button secondary" type="button"
+							data-action="store-details" data-operation>Inspect
+							selected OracleVectorStore</button>
+					</div>
+
+					<div class="result-dock wide">
+						<div class="section-heading compact">
+							<div>
+								<p class="eyebrow">Results</p>
+								<h3>Search output</h3>
+							</div>
+							<button class="button quiet" type="button"
+								data-action="clear-results" data-operation>Clear</button>
+						</div>
+						<div id="result-list" class="result-list" aria-live="polite">
+							<p class="empty-state">Run a search to see document IDs,
+								scores, distances, and metadata.</p>
+						</div>
+						<details class="json-region">
+							<summary>Raw response</summary>
+							<pre id="raw-output">{}</pre>
+						</details>
+					</div>
+				</section>
+
+				<section class="page-layout" th:if="${activePage == 'documents'}">
+					<div class="task-column">
+						<div class="section-heading">
+							<p class="eyebrow">Insert</p>
+							<h3>Add a document to a scenario</h3>
+						</div>
+						<form class="form-grid" id="document-form">
+							<label> Scenario <select id="document-scenario">
+									<option th:each="definition : ${definitions}"
+										th:value="${definition.id()}"
+										th:text="${definition.id() + ' · ' + definition.indexStrategy()}">hnsw-cosine
+										· HNSW</option>
+							</select>
+							</label> <label> Content <textarea id="document-content" rows="4">Oracle AI Database 26ai adds JDBC support for the VECTOR data type, Relational-JSON Duality Views, TrueCache, and pipelined database operations.</textarea>
+							</label>
+							<div class="field-row">
+								<label> Category <input id="document-category"
+									type="text" maxlength="64" value="oracle-db-26ai-java">
+								</label> <label> Document UUID (optional; existing ID updates) <input
+									id="document-id" type="text"
+									placeholder="Generated automatically">
+								</label>
+							</div>
+							<label>Metadata JSON <textarea id="document-metadata"
+									rows="3">{"author":"Java team","revision":1,"published":true}</textarea>
+							</label>
+							<button class="button primary" type="submit" data-operation>Add
+								or update document</button>
+						</form>
+						<p class="note">OracleVectorStore.add generates embeddings and
+							upserts the document by ID. Use scalar metadata values.</p>
+					</div>
+
+					<div class="detail-pane">
+						<div class="section-heading">
+							<p class="eyebrow">Document lifecycle</p>
+							<h3>Delete from the selected scenario</h3>
+						</div>
+						<p>Deletes use OracleVectorStore.delete. Choose IDs or a
+							category; deletion cannot be undone.</p>
+						<form id="delete-form" class="form-grid">
+							<label>Document UUIDs (comma-separated; takes priority
+								over category) <input id="delete-ids" type="text"
+								placeholder="Paste returned IDs">
+							</label> <label>Category to delete when IDs are empty <input
+								id="delete-category" type="text"
+								placeholder="Your test category">
+							</label>
+							<button class="button secondary" type="submit" data-operation>Delete
+								matching documents</button>
+						</form>
+					</div>
+
+					<div class="result-dock wide">
+						<div class="section-heading">
+							<p class="eyebrow">Results</p>
+							<h3>Document operation result</h3>
+						</div>
+						<div id="result-list" class="result-list" aria-live="polite">
+							<p class="empty-state">Add a document to see the operation
+								result and refreshed database status.</p>
+						</div>
+						<details class="json-region">
+							<summary>Raw response</summary>
+							<pre id="raw-output">{}</pre>
+						</details>
+					</div>
+				</section>
+
+				<section class="page-layout" th:if="${activePage == 'rag'}">
+					<div class="task-column">
+						<div class="section-heading">
+							<p class="eyebrow">Ask</p>
+							<h3>Run a grounded RAG question</h3>
+						</div>
+						<form class="form-grid" id="rag-form">
+							<label>OracleVectorStore scenario<select
+								id="rag-scenario"><option
+										th:each="definition : ${definitions}"
+										th:value="${definition.id()}"
+										th:selected="${definition.id() == 'hnsw-cosine'}"
+										th:text="${definition.id() + ' · ' + definition.metric()}">hnsw-cosine</option></select></label>
+							<label> Question <textarea id="rag-question" rows="4">How does Oracle AI Database 26ai support JDBC vector data type usage in Java applications?</textarea>
+							</label> <label> Top K <input id="rag-top-k" type="number"
+								min="1" max="100" value="3">
+							</label> <label>Category<input id="rag-category" type="text"
+								value="oracle-db-26ai-java"></label> <label>Similarity
+								threshold<input id="rag-threshold" type="number" min="0" max="1"
+								step="0.05" value="0">
+							</label> <label>Metadata filter<input id="rag-filter" type="text"
+								placeholder="chunk &gt;= 0"></label> <label class="check-row"><input
+								id="rag-exact" type="checkbox"><span>Use exact
+									retrieval</span></label>
+							<button class="button primary" type="submit" data-operation>Ask
+								question</button>
+						</form>
+					</div>
+
+					<div class="detail-pane">
+						<div class="section-heading">
+							<p class="eyebrow">Retrieval path</p>
+							<h3>How the answer is created</h3>
+						</div>
+						<ol class="step-list">
+							<li>The question is embedded with the configured OpenAI
+								embedding model.</li>
+							<li>OracleVectorStore searches the selected scenario with
+								metadata filters and the requested threshold.</li>
+							<li>The chat model receives only retrieved context and the
+								user question.</li>
+							<li>The answer and source list are shown below.</li>
+						</ol>
+					</div>
+
+					<div class="result-dock wide">
+						<div class="section-heading">
+							<p class="eyebrow">Results</p>
+							<h3>RAG answer and source chunks</h3>
+						</div>
+						<article id="rag-answer" class="answer-block">
+							<p class="empty-state">Ask a question to retrieve PDF chunks
+								and generate an answer.</p>
+						</article>
+						<div id="result-list" class="result-list source-results"
+							aria-live="polite">
+							<p class="empty-state">Retrieved source chunks will appear
+								here.</p>
+						</div>
+						<details class="json-region">
+							<summary>Raw response</summary>
+							<pre id="raw-output">{}</pre>
+						</details>
+					</div>
+				</section>
+
+
+			</section>
+		</main>
+	</div>
+</body>
+</html>

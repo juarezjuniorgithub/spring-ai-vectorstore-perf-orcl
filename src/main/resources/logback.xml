@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+		<property name="CONSOLE_PATTERN"
+				value="%d{HH:mm:ss.SSS} %-5level [%thread] [%X{requestId}] %-42.42logger{42} - %msg%n" />
+
+		<appender name="CONSOLE"
+				class="ch.qos.logback.core.ConsoleAppender">
+				<encoder>
+						<pattern>${CONSOLE_PATTERN}</pattern>
+						<charset>UTF-8</charset>
+				</encoder>
+		</appender>
+
+		<!-- Application operations are intentionally visible in the console. -->
+		<logger name="com.oracle.dev.jdbc" level="INFO"
+				additivity="false">
+				<appender-ref ref="CONSOLE" />
+		</logger>
+
+		<!-- Pool lifecycle information is useful without exposing JDBC statement 
+				parameters. -->
+		<logger name="oracle.ucp" level="INFO" additivity="false">
+				<appender-ref ref="CONSOLE" />
+		</logger>
+		<logger name="oracle.jdbc" level="WARN" />
+		<logger name="org.springframework.jdbc.core" level="WARN" />
+		<logger name="org.springframework.ai" level="WARN" />
+
+		<root level="WARN">
+				<appender-ref ref="CONSOLE" />
+		</root>
+</configuration>
